@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+  <title>Balloon Pop Colors</title>
+  <style>
+    :root{
+      --cols: 6;
+      --rows: 4;
+    }
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(circle at top, #fff, #f3f6ff);
+      height:100vh;
+      overflow:hidden;
+      touch-action: manipulation; /* better for toddlers */
+    }
+
+    .topbar{
+      position: fixed;
+      inset: 0 0 auto 0;
+      padding: 12px 14px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      z-index: 10;
+      background: linear-gradient(to bottom, rgba(255,255,255,.9), rgba(255,255,255,0));
+      backdrop-filter: blur(6px);
+    }
+
+    .title{
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: .2px;
+      color:#222;
+      user-select:none;
+    }
+
+    .colorName{
+      font-weight: 900;
+      font-size: 18px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: rgba(0,0,0,.06);
+      color:#111;
+      min-width: 160px;
+      text-align:center;
+      user-select:none;
+    }
+
+    .hint{
+      font-size: 12px;
+      color:#444;
+      user-select:none;
+      opacity:.85;
+    }
+
+    .gridWrap{
+      position:absolute;
+      inset: 64px 10px 10px 10px;
+      display:flex;
+      align-items:stretch;
+      justify-content:center;
+    }
+
+    .grid{
+      width:min(980px, 100%);
+      height:100%;
+      display:grid;
+      grid-template-columns: repeat(var(--cols), 1fr);
+      grid-template-rows: repeat(var(--rows), 1fr);
+      gap: min(2.2vw, 18px);
+      padding: min(2vw, 16px);
+    }
+
+    .balloonBtn{
+      position:relative;
+      border:none;
+      background:transparent;
+      padding:0;
+      cursor:pointer;
+      -webkit-tap-highlight-color: transparent;
+      outline:none;
+      user-select:none;
+    }
+
+    /* Big tappable area */
+    .balloonHit{
+      width:100%;
+      height:100%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+
+    .balloon{
+      width: 86%;
+      height: 86%;
+      max-width: 160px;
+      max-height: 160px;
+      min-width: 58px;
+      min-height: 58px;
+      border-radius: 50%;
+      position:relative;
+      box-shadow:
+        0 12px 22px rgba(0,0,0,.16),
+        inset 0 -18px 28px rgba(0,0,0,.12),
+        inset 0 10px 16px rgba(255,255,255,.28);
+      transform: translateZ(0);
+    }
+
+    /* shiny highlight */
+    .balloon::before{
+      content:"";
+      position:absolute;
+      inset: 12% auto auto 18%;
+      width: 28%;
+      height: 36%;
+      border-radius: 50%;
+      background: rgba(255,255,255,.45);
+      filter: blur(.3px);
+      transform: rotate(-18deg);
+    }
+
+    /* knot */
+    .balloon::after{
+      content:"";
+      position:absolute;
+      left:50%;
+      bottom:-8%;
+      width: 14%;
+      height: 14%;
+      transform: translateX(-50%) rotate(45deg);
+      background: rgba(0,0,0,.12);
+      border-radius: 3px;
+      opacity:.35;
+    }
+
+    .string{
+      position:absolute;
+      left:50%;
+      top: 86%;
+      width: 2px;
+      height: 28%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,.18);
+      border-radius: 999px;
+      opacity:.35;
+    }
+
+    /* Pop animation */
+    .popping .balloon{
+      animation: pop .22s ease-out forwards;
+    }
+    .popping .string{
+      animation: fade .22s ease-out forwards;
+    }
+    @keyframes pop{
+      0%{ transform: scale(1); filter: blur(0); }
+      60%{ transform: scale(1.18); }
+      100%{ transform: scale(.1); opacity:0; filter: blur(1px); }
+    }
+    @keyframes fade{
+      to{ opacity:0; transform: translateX(-50%) scaleY(.2); }
+    }
+
+    /* Little confetti burst */
+    .burst{
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      opacity:0;
+    }
+    .popping .burst{
+      opacity:1;
+      animation: burst .28s ease-out forwards;
+    }
+    @keyframes burst{
+      0%{ transform: scale(.8); opacity:0; }
+      30%{ opacity:1; }
+      100%{ transform: scale(1.2); opacity:0; }
+    }
+    .dot{
+      position:absolute;
+      width:8px;height:8px;
+      border-radius:50%;
+      opacity:.9;
+    }
+
+    .footer{
+      position: fixed;
+      inset: auto 0 0 0;
+      padding: 10px 14px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+      background: linear-gradient(to top, rgba(255,255,255,.9), rgba(255,255,255,0));
+      backdrop-filter: blur(6px);
+    }
+    .btnSmall{
+      border:none;
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-weight: 800;
+      background: rgba(0,0,0,.06);
+      cursor:pointer;
+    }
+    .btnSmall:active{ transform: scale(.98); }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="title">🎈 Balloon Pop Colors</div>
+    <div class="colorName" id="colorName">Tap a balloon!</div>
+    <div class="hint">Sound works after first tap ✅</div>
+  </div>
+
+  <div class="gridWrap">
+    <div class="grid" id="grid" aria-label="Balloon grid"></div>
+  </div>
+
+  <div class="footer">
+    <button class="btnSmall" id="resetBtn">🔁 Refill Balloons</button>
+    <button class="btnSmall" id="muteBtn">🔊 Sound: ON</button>
+  </div>
+
+  <script>
+    // 24 balloons: 6x4
+    const COLS = 6, ROWS = 4;
+    const TOTAL = COLS * ROWS;
+
+    // Simple color list (names + hex)
+    const COLORS = [
+      { name: "Red", hex: "#ff3b30" },
+      { name: "Blue", hex: "#007aff" },
+      { name: "Green", hex: "#34c759" },
+      { name: "Yellow", hex: "#ffcc00" },
+      { name: "Orange", hex: "#ff9500" },
+      { name: "Purple", hex: "#af52de" },
+      { name: "Pink", hex: "#ff2d55" },
+      { name: "Brown", hex: "#a2845e" },
+      { name: "Black", hex: "#2c2c2e" },
+      { name: "White", hex: "#ffffff" },
+      { name: "Cyan", hex: "#32ade6" },
+      { name: "Magenta", hex: "#ff00ff" }
+    ];
+
+    const grid = document.getElementById("grid");
+    const colorName = document.getElementById("colorName");
+    const resetBtn = document.getElementById("resetBtn");
+    const muteBtn = document.getElementById("muteBtn");
+
+    // Set CSS grid size
+    document.documentElement.style.setProperty("--cols", COLS);
+    document.documentElement.style.setProperty("--rows", ROWS);
+
+    // --- Sound (WebAudio pop) ---
+    let audioCtx = null;
+    let muted = false;
+
+    function ensureAudio(){
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      // Some browsers suspend until user gesture; calling resume helps after first tap
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(()=>{});
+    }
+
+    function playPop(){
+      if (muted) return;
+      ensureAudio();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+
+      // Noise burst
+      const bufferSize = 0.12 * audioCtx.sampleRate;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 2.5);
+      }
+
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = "highpass";
+      filter.frequency.setValueAtTime(600, now);
+
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.9, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      noise.start(now);
+      noise.stop(now + 0.13);
+    }
+
+    // --- UI helpers ---
+    function pickColor(i){
+      // Mix colors across grid
+      const c = COLORS[i % COLORS.length];
+      // For white balloons, add outline via box-shadow tweak
+      return c;
+    }
+
+    function setColorLabel(name, hex){
+      colorName.textContent = name;
+      // Make label pick the same color (readable)
+      const isVeryLight = hex.toLowerCase() === "#ffffff" || hex.toLowerCase() === "#ffcc00";
+      colorName.style.background = hex;
+      colorName.style.color = isVeryLight ? "#111" : "#fff";
+      colorName.style.boxShadow = "0 8px 16px rgba(0,0,0,.12)";
+    }
+
+    function makeBurstDots(parent, mainHex){
+      // create 8 dots around center
+      const burst = document.createElement("div");
+      burst.className = "burst";
+
+      const rect = parent.getBoundingClientRect();
+      // Keep dots within balloon area
+      const centerX = 50, centerY = 48;
+
+      for (let i = 0; i < 10; i++) {
+        const d = document.createElement("div");
+        d.className = "dot";
+        const angle = (Math.PI * 2) * (i / 10);
+        const r = 26 + Math.random() * 16;
+        const x = centerX + Math.cos(angle) * r;
+        const y = centerY + Math.sin(angle) * r;
+
+        d.style.left = x + "%";
+        d.style.top = y + "%";
+        d.style.transform = "translate(-50%, -50%)";
+        // Mix: some dots main color, some random bright
+        const palette = [mainHex, "#ffffff", "#ffcc00", "#34c759", "#007aff", "#ff2d55"];
+        d.style.background = palette[Math.floor(Math.random() * palette.length)];
+        d.style.width = (6 + Math.random() * 6) + "px";
+        d.style.height = d.style.width;
+
+        burst.appendChild(d);
+      }
+      parent.appendChild(burst);
+      // Remove burst after animation
+      setTimeout(() => burst.remove(), 350);
+    }
+
+    function createBalloon(index){
+      const btn = document.createElement("button");
+      btn.className = "balloonBtn";
+      btn.type = "button";
+      btn.setAttribute("aria-label", "Balloon");
+
+      const hit = document.createElement("div");
+      hit.className = "balloonHit";
+
+      const balloon = document.createElement("div");
+      balloon.className = "balloon";
+
+      const string = document.createElement("div");
+      string.className = "string";
+
+      const c = pickColor(index);
+      balloon.style.background = `radial-gradient(circle at 30% 25%, rgba(255,255,255,.55), ${c.hex} 55%, rgba(0,0,0,.14) 120%)`;
+
+      // For white, add a soft border so it’s visible
+      if (c.hex.toLowerCase() === "#ffffff") {
+        balloon.style.boxShadow =
+          "0 12px 22px rgba(0,0,0,.16), inset 0 -18px 28px rgba(0,0,0,.10), inset 0 10px 16px rgba(255,255,255,.35), 0 0 0 2px rgba(0,0,0,.08)";
+      }
+
+      hit.appendChild(balloon);
+      hit.appendChild(string);
+      btn.appendChild(hit);
+
+      let popped = false;
+
+      function pop(){
+        if (popped) return;
+        popped = true;
+
+        // Show label + sound
+        setColorLabel(c.name, c.hex);
+        playPop();
+
+        // Burst animation
+        btn.classList.add("popping");
+        makeBurstDots(hit, c.hex);
+
+        // After pop, respawn balloon (optional: keep it empty)
+        setTimeout(() => {
+          btn.remove();
+          // Respawn new balloon to keep the game never-ending
+          const newBtn = createBalloon(Math.floor(Math.random() * 1000));
+          grid.appendChild(newBtn);
+        }, 260);
+      }
+
+      // Tap/click (for mobile + desktop)
+      btn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        // ensure audio context resumes on first gesture
+        ensureAudio();
+        pop();
+      }, { passive: false });
+
+      return btn;
+    }
+
+    function fillGrid(){
+      grid.innerHTML = "";
+      for (let i = 0; i < TOTAL; i++){
+        grid.appendChild(createBalloon(i));
+      }
+      colorName.textContent = "Tap a balloon!";
+      colorName.style.background = "rgba(0,0,0,.06)";
+      colorName.style.color = "#111";
+      colorName.style.boxShadow = "none";
+    }
+
+    resetBtn.addEventListener("click", () => {
+      ensureAudio();
+      fillGrid();
+    });
+
+    muteBtn.addEventListener("click", () => {
+      muted = !muted;
+      muteBtn.textContent = muted ? "🔇 Sound: OFF" : "🔊 Sound: ON";
+      ensureAudio();
+    });
+
+    // Load
+    fillGrid();
+  </script>
+</body>
+</html>
